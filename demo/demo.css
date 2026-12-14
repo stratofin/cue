@@ -1,0 +1,12 @@
+.demo { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; align-items: start; padding-right: 16px; }
+.demo-side { position: sticky; top: 12px; padding-top: 12px; }
+.demo-label { color: var(--muted); font-size: 13px; margin: 0 0 8px; text-align: center; }
+.phone { height: 760px; max-height: calc(100vh - 60px); overflow: auto; border: 10px solid #000; border-radius: 36px;
+  transform: translateZ(0); background: var(--bg); box-shadow: 0 0 0 1px #333; }
+.phone .remote { min-height: 100%; }
+@media (max-width: 1000px) {
+  .demo { grid-template-columns: minmax(0, 1fr); padding-right: 0; }
+  .demo-side { position: static; padding: 0 16px 24px; }
+  .phone { max-width: 400px; margin: 0 auto; }
+}
+.demo-player .player > .banner { display: none; }
