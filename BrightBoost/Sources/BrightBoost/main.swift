@@ -13,7 +13,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // 選單元件
     private let toggleItem = NSMenuItem(title: "啟用增亮", action: #selector(toggle), keyEquivalent: "")
     private let sliderLabel = NSTextField(labelWithString: "")
-    private let slider = NSSlider(value: 1.6, minValue: 1.0, maxValue: 2.0, target: nil, action: nil)
+    private let slider = NSSlider(value: 1.2, minValue: 1.0, maxValue: 1.6, target: nil, action: nil)
     private let infoItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     private let safetyMsgItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     private let thermalItem = NSMenuItem(title: "過熱時自動關閉", action: #selector(toggleThermal), keyEquivalent: "")
@@ -25,7 +25,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         set { defaults.set(newValue, forKey: "enabled") }
     }
     private var target: Double {
-        get { defaults.object(forKey: "target") as? Double ?? 1.6 }
+        get { defaults.object(forKey: "target") as? Double ?? 1.2 }
         set { defaults.set(newValue, forKey: "target") }
     }
     private var thermalGuard: Bool {
@@ -200,7 +200,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func sliderMoved() {
-        target = (slider.doubleValue * 20).rounded() / 20  // 5% 一格
+        target = (slider.doubleValue * 50).rounded() / 50  // 2% 一格
         if !enabled { enabled = true }
         tick()
     }
