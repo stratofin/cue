@@ -18,7 +18,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let safetyMsgItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     private let thermalItem = NSMenuItem(title: "過熱時自動關閉", action: #selector(toggleThermal), keyEquivalent: "")
     private let batteryItem = NSMenuItem(title: "電量低於 20% 且未接電源時自動關閉", action: #selector(toggleBattery), keyEquivalent: "")
-    private let protectItem = NSMenuItem(title: "高光／暗部保護", action: #selector(toggleProtect), keyEquivalent: "")
+    private let protectItem = NSMenuItem(title: "對比／彩度保護（黑更沉、顏色不偏白）", action: #selector(toggleProtect), keyEquivalent: "")
     private let loginItem = NSMenuItem(title: "登入時自動啟動", action: #selector(toggleLogin), keyEquivalent: "")
 
     private var enabled: Bool {
