@@ -36,11 +36,11 @@ for i in 0..<8 {
 ctx.strokePath()
 // 太陽本體
 let sun = CGGradient(colorsSpace: space, colors: [
-    NSColor(red: 1, green: 1, blue: 0.92, alpha: 1).cgColor,
-    NSColor(red: 1, green: 0.78, blue: 0.25, alpha: 1).cgColor] as CFArray, locations: [0, 1])!
+    NSColor(red: 1, green: 0.85, blue: 0.38, alpha: 1).cgColor,
+    NSColor(red: 1, green: 0.72, blue: 0.24, alpha: 1).cgColor] as CFArray, locations: [0, 1])!
 ctx.saveGState()
 ctx.addEllipse(in: CGRect(x: c.x-160, y: c.y-160, width: 320, height: 320)); ctx.clip()
-ctx.drawRadialGradient(sun, startCenter: CGPoint(x: c.x-40, y: c.y+40), startRadius: 0, endCenter: c, endRadius: 170, options: [.drawsAfterEndLocation])
+ctx.drawRadialGradient(sun, startCenter: c, startRadius: 0, endCenter: c, endRadius: 165, options: [.drawsAfterEndLocation])
 ctx.restoreGState()
 // 最上面那根光芒做成向上箭頭（增亮）
 ctx.setStrokeColor(NSColor(red: 1, green: 0.9, blue: 0.55, alpha: 1).cgColor)
