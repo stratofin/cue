@@ -22,26 +22,26 @@ final class GammaController {
     /// factor 是「線性亮度」倍率（例如 1.4 = 亮 40%）。
     /// gamma 表是在編碼（約 2.2 次方）空間運作，所以換算成 factor^(1/2.2) 等比例套用到三個顏色通道，
     /// 這樣顏色之間的比例不變，彩度不會被放大。
-    /// protect = true 時改用冪次曲線 out = g · t^(1+c)：
-    /// - 全白拿到完整倍率（不再個別壓縮通道，避免鮮豔顏色被推向白色）
-    /// - 指數 > 1 讓暗部更沉、通道間比例略為拉開，抵消增亮後的偏灰、偏白感
-    static func curve(_ t: Float, factor f: Float, protect: Bool) -> Float {
+    /// 彩度補償 sat（0…1）：out = g · t^(1+c)，c = sat · log2(g)。
+    /// - 全白拿到完整倍率
+    /// - 指數 > 1 把三個通道之間的比例拉開（比例變成 ratio^(1+c)），抵消增亮後的偏白感，黑色也更沉
+    /// - c 上限 log2(g) 保證 50% 灰不會比原本暗
+    static func curve(_ t: Float, factor f: Float, sat: Float) -> Float {
         let g = powf(max(f, 1), 1 / 2.2)
-        guard protect else { return t * g }
-        let c = 0.25 * (max(f, 1) - 1)
+        let c = min(max(sat, 0), 1) * log2f(g)
         return g * powf(max(t, 0), 1 + c)
     }
 
-    func apply(factor: Float, protect: Bool, to display: CGDirectDisplayID) {
+    func apply(factor: Float, sat: Float, to display: CGDirectDisplayID) {
         if originals[display] == nil {
             CGDisplayRestoreColorSyncSettings()
             guard let t = readTable(display) else { return }
             originals[display] = t
         }
         guard let t = originals[display] else { return }
-        let r = t.r.map { Self.curve($0, factor: factor, protect: protect) }
-        let g = t.g.map { Self.curve($0, factor: factor, protect: protect) }
-        let b = t.b.map { Self.curve($0, factor: factor, protect: protect) }
+        let r = t.r.map { Self.curve($0, factor: factor, sat: sat) }
+        let g = t.g.map { Self.curve($0, factor: factor, sat: sat) }
+        let b = t.b.map { Self.curve($0, factor: factor, sat: sat) }
         if CGSetDisplayTransferByTable(display, UInt32(r.count), r, g, b) == .success {
             isApplied = true
         }

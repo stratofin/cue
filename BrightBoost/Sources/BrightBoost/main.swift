@@ -18,7 +18,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let safetyMsgItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     private let thermalItem = NSMenuItem(title: "過熱時自動關閉", action: #selector(toggleThermal), keyEquivalent: "")
     private let batteryItem = NSMenuItem(title: "電量低於 20% 且未接電源時自動關閉", action: #selector(toggleBattery), keyEquivalent: "")
-    private let protectItem = NSMenuItem(title: "對比／彩度保護（黑更沉、顏色不偏白）", action: #selector(toggleProtect), keyEquivalent: "")
+    private let satLabel = NSTextField(labelWithString: "")
+    private let satSlider = NSSlider(value: 0.8, minValue: 0, maxValue: 1, target: nil, action: nil)
     private let loginItem = NSMenuItem(title: "登入時自動啟動", action: #selector(toggleLogin), keyEquivalent: "")
 
     private var enabled: Bool {
@@ -37,9 +38,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         get { defaults.object(forKey: "batteryGuard") as? Bool ?? true }
         set { defaults.set(newValue, forKey: "batteryGuard") }
     }
-    private var protect: Bool {
-        get { defaults.object(forKey: "protect") as? Bool ?? true }
-        set { defaults.set(newValue, forKey: "protect") }
+    private var sat: Double {
+        get { defaults.object(forKey: "satComp") as? Double ?? 0.8 }
+        set { defaults.set(newValue, forKey: "satComp") }
     }
     /// 被安全機制暫停（使用者仍想開，條件恢復後自動回復）
     private var suspendedReason: String?
@@ -100,7 +101,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             // 實際倍率不超過系統目前給的 headroom，避免亮部被截掉
             let headroom = Double(screen.maximumExtendedDynamicRangeColorComponentValue)
             let factor = min(target, max(1.0, headroom))  // 都是線性倍率
-            gamma.apply(factor: Float(factor), protect: protect, to: id)
+            gamma.apply(factor: Float(factor), sat: Float(sat), to: id)
             refreshUI(headroom: headroom)
         } else {
             stopBoost()
@@ -161,8 +162,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(sliderItem)
         menu.addItem(.separator())
 
-        protectItem.target = self
-        menu.addItem(protectItem)
+        let satBox = NSView(frame: NSRect(x: 0, y: 0, width: 260, height: 50))
+        satLabel.frame = NSRect(x: 18, y: 28, width: 230, height: 18)
+        satLabel.font = .menuFont(ofSize: 13)
+        satSlider.frame = NSRect(x: 16, y: 4, width: 228, height: 22)
+        satSlider.target = self
+        satSlider.action = #selector(satMoved)
+        satSlider.isContinuous = true
+        satSlider.doubleValue = sat
+        satBox.addSubview(satLabel)
+        satBox.addSubview(satSlider)
+        let satItem = NSMenuItem()
+        satItem.view = satBox
+        menu.addItem(satItem)
         menu.addItem(.separator())
 
         infoItem.isEnabled = false
@@ -196,7 +208,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         infoItem.title = info
         safetyMsgItem.title = suspendedReason ?? ""
         safetyMsgItem.isHidden = suspendedReason == nil
-        protectItem.state = protect ? .on : .off
+        satLabel.stringValue = "彩度／對比補償：\(Int((sat * 100).rounded()))%"
         thermalItem.state = thermalGuard ? .on : .off
         batteryItem.state = batteryGuard ? .on : .off
         loginItem.state = SMAppService.mainApp.status == .enabled ? .on : .off
@@ -215,7 +227,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         tick()
     }
 
-    @objc private func toggleProtect() { protect.toggle(); tick() }
+    @objc private func satMoved() {
+        sat = (satSlider.doubleValue * 20).rounded() / 20  // 5% 一格
+        tick()
+    }
     @objc private func toggleThermal() { thermalGuard.toggle(); tick() }
     @objc private func toggleBattery() { batteryGuard.toggle(); tick() }
 
