@@ -13,7 +13,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // 選單元件
     private let toggleItem = NSMenuItem(title: "啟用增亮", action: #selector(toggle), keyEquivalent: "")
     private let sliderLabel = NSTextField(labelWithString: "")
-    private let slider = NSSlider(value: 1.2, minValue: 1.0, maxValue: 1.6, target: nil, action: nil)
+    private let slider = NSSlider(value: 1.4, minValue: 1.0, maxValue: 2.0, target: nil, action: nil)
     private let infoItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     private let safetyMsgItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     private let thermalItem = NSMenuItem(title: "過熱時自動關閉", action: #selector(toggleThermal), keyEquivalent: "")
@@ -26,8 +26,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         set { defaults.set(newValue, forKey: "enabled") }
     }
     private var target: Double {
-        get { defaults.object(forKey: "target") as? Double ?? 1.2 }
-        set { defaults.set(newValue, forKey: "target") }
+        get { defaults.object(forKey: "targetLinear") as? Double ?? 1.4 }
+        set { defaults.set(newValue, forKey: "targetLinear") }
     }
     private var thermalGuard: Bool {
         get { defaults.object(forKey: "thermalGuard") as? Bool ?? true }
@@ -99,7 +99,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             edrWindow?.render(value: Double(screen.maximumPotentialExtendedDynamicRangeColorComponentValue))
             // 實際倍率不超過系統目前給的 headroom，避免亮部被截掉
             let headroom = Double(screen.maximumExtendedDynamicRangeColorComponentValue)
-            let factor = min(target, max(1.0, headroom))
+            let factor = min(target, max(1.0, headroom))  // 都是線性倍率
             gamma.apply(factor: Float(factor), protect: protect, to: id)
             refreshUI(headroom: headroom)
         } else {
@@ -190,7 +190,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             button.toolTip = on ? "BrightBoost：開啟" : "BrightBoost：關閉"
         }
         toggleItem.state = enabled ? .on : .off
-        sliderLabel.stringValue = "增亮倍率：\(Int((target * 100).rounded()))%"
+        sliderLabel.stringValue = "亮度：\(Int((target * 100).rounded()))%（約 \(Int(target * 500)) nits）"
         var info = "EDR headroom \(String(format: "%.2f", headroom))× · 溫度\(Safety.thermalDescription)"
         if let b = Safety.battery() { info += " · 電量 \(b.percent)%\(b.onAC ? "（充電中）" : "")" }
         infoItem.title = info

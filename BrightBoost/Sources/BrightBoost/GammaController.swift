@@ -19,22 +19,22 @@ final class GammaController {
     }
 
     /// 以系統原本（ColorSync）的表為基準乘上倍率。
-    /// protect = true 時使用保護曲線：
-    /// - 暗部（接近黑）幾乎不拉亮，避免黑色變灰
-    /// - 中間調拿到完整倍率
-    /// - 接近全白的高光收斂一些，避免過曝
+    /// factor 是「線性亮度」倍率（例如 1.4 = 亮 40%）。
+    /// gamma 表是在編碼（約 2.2 次方）空間運作，所以換算成 factor^(1/2.2) 等比例套用到三個顏色通道，
+    /// 這樣顏色之間的比例不變，彩度不會被放大。
+    /// protect = true 時：
+    /// - 只有非常接近黑色的一小段漸進增亮，黑色維持黑
+    /// - 接近全白時增量柔和收斂，避免過曝
     static func curve(_ t: Float, factor f: Float, protect: Bool) -> Float {
-        guard protect else { return t * f }
+        let g = powf(max(f, 1), 1 / 2.2)
+        guard protect else { return t * g }
         func smooth(_ a: Float, _ b: Float, _ x: Float) -> Float {
             let u = min(max((x - a) / (b - a), 0), 1)
             return u * u * (3 - 2 * u)
         }
-        let shadow = smooth(0.02, 0.35, t)              // 0 = 黑色不動，1 = 完整增亮
-        let highlight = 1 - 0.5 * smooth(0.6, 1.0, t)   // 全白只拿一半的增量
-        var out = t * (1 + (f - 1) * shadow * highlight)
-        // 背光拉高後黑位會浮起，把最暗的一段再壓深一點
-        if t < 0.12 { out *= 0.88 + 0.12 * (t / 0.12) }
-        return out
+        let shadow = smooth(0.0, 0.08, t)               // 只影響最暗的 8%
+        let highlight = 1 - 0.4 * smooth(0.75, 1.0, t)  // 全白保留 60% 的增量
+        return t * (1 + (g - 1) * shadow * highlight)
     }
 
     func apply(factor: Float, protect: Bool, to display: CGDirectDisplayID) {
