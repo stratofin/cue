@@ -206,8 +206,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         var info = "EDR headroom \(String(format: "%.2f", headroom))× · 溫度\(Safety.thermalDescription)"
         if let b = Safety.battery() { info += " · 電量 \(b.percent)%\(b.onAC ? "（充電中）" : "")" }
         infoItem.title = info
-        safetyMsgItem.title = suspendedReason ?? ""
-        safetyMsgItem.isHidden = suspendedReason == nil
+        let potential = Double(builtInScreen?.maximumPotentialExtendedDynamicRangeColorComponentValue ?? 1)
+        let unsupported = potential <= 1.01 ? "這台 Mac 的內建螢幕沒有 HDR/XDR 空間，無法增亮" : nil
+        let msg = suspendedReason ?? unsupported
+        safetyMsgItem.title = msg ?? ""
+        safetyMsgItem.isHidden = msg == nil
         satLabel.stringValue = "彩度／對比補償：\(Int((sat * 100).rounded()))%"
         thermalItem.state = thermalGuard ? .on : .off
         batteryItem.state = batteryGuard ? .on : .off
