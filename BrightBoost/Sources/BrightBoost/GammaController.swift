@@ -19,16 +19,34 @@ final class GammaController {
     }
 
     /// 以系統原本（ColorSync）的表為基準乘上倍率。
-    func apply(factor: Float, to display: CGDirectDisplayID) {
+    /// protect = true 時使用保護曲線：
+    /// - 暗部（接近黑）幾乎不拉亮，避免黑色變灰
+    /// - 中間調拿到完整倍率
+    /// - 接近全白的高光收斂一些，避免過曝
+    static func curve(_ t: Float, factor f: Float, protect: Bool) -> Float {
+        guard protect else { return t * f }
+        func smooth(_ a: Float, _ b: Float, _ x: Float) -> Float {
+            let u = min(max((x - a) / (b - a), 0), 1)
+            return u * u * (3 - 2 * u)
+        }
+        let shadow = smooth(0.02, 0.35, t)              // 0 = 黑色不動，1 = 完整增亮
+        let highlight = 1 - 0.5 * smooth(0.6, 1.0, t)   // 全白只拿一半的增量
+        var out = t * (1 + (f - 1) * shadow * highlight)
+        // 背光拉高後黑位會浮起，把最暗的一段再壓深一點
+        if t < 0.12 { out *= 0.88 + 0.12 * (t / 0.12) }
+        return out
+    }
+
+    func apply(factor: Float, protect: Bool, to display: CGDirectDisplayID) {
         if originals[display] == nil {
             CGDisplayRestoreColorSyncSettings()
             guard let t = readTable(display) else { return }
             originals[display] = t
         }
         guard let t = originals[display] else { return }
-        let r = t.r.map { $0 * factor }
-        let g = t.g.map { $0 * factor }
-        let b = t.b.map { $0 * factor }
+        let r = t.r.map { Self.curve($0, factor: factor, protect: protect) }
+        let g = t.g.map { Self.curve($0, factor: factor, protect: protect) }
+        let b = t.b.map { Self.curve($0, factor: factor, protect: protect) }
         if CGSetDisplayTransferByTable(display, UInt32(r.count), r, g, b) == .success {
             isApplied = true
         }

@@ -18,6 +18,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let safetyMsgItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     private let thermalItem = NSMenuItem(title: "過熱時自動關閉", action: #selector(toggleThermal), keyEquivalent: "")
     private let batteryItem = NSMenuItem(title: "電量低於 20% 且未接電源時自動關閉", action: #selector(toggleBattery), keyEquivalent: "")
+    private let protectItem = NSMenuItem(title: "高光／暗部保護", action: #selector(toggleProtect), keyEquivalent: "")
     private let loginItem = NSMenuItem(title: "登入時自動啟動", action: #selector(toggleLogin), keyEquivalent: "")
 
     private var enabled: Bool {
@@ -35,6 +36,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var batteryGuard: Bool {
         get { defaults.object(forKey: "batteryGuard") as? Bool ?? true }
         set { defaults.set(newValue, forKey: "batteryGuard") }
+    }
+    private var protect: Bool {
+        get { defaults.object(forKey: "protect") as? Bool ?? true }
+        set { defaults.set(newValue, forKey: "protect") }
     }
     /// 被安全機制暫停（使用者仍想開，條件恢復後自動回復）
     private var suspendedReason: String?
@@ -95,7 +100,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             // 實際倍率不超過系統目前給的 headroom，避免亮部被截掉
             let headroom = Double(screen.maximumExtendedDynamicRangeColorComponentValue)
             let factor = min(target, max(1.0, headroom))
-            gamma.apply(factor: Float(factor), to: id)
+            gamma.apply(factor: Float(factor), protect: protect, to: id)
             refreshUI(headroom: headroom)
         } else {
             stopBoost()
@@ -156,6 +161,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(sliderItem)
         menu.addItem(.separator())
 
+        protectItem.target = self
+        menu.addItem(protectItem)
+        menu.addItem(.separator())
+
         infoItem.isEnabled = false
         menu.addItem(infoItem)
         safetyMsgItem.isEnabled = false
@@ -187,6 +196,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         infoItem.title = info
         safetyMsgItem.title = suspendedReason ?? ""
         safetyMsgItem.isHidden = suspendedReason == nil
+        protectItem.state = protect ? .on : .off
         thermalItem.state = thermalGuard ? .on : .off
         batteryItem.state = batteryGuard ? .on : .off
         loginItem.state = SMAppService.mainApp.status == .enabled ? .on : .off
@@ -205,6 +215,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         tick()
     }
 
+    @objc private func toggleProtect() { protect.toggle(); tick() }
     @objc private func toggleThermal() { thermalGuard.toggle(); tick() }
     @objc private func toggleBattery() { batteryGuard.toggle(); tick() }
 
