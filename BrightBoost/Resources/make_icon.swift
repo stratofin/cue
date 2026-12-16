@@ -30,7 +30,8 @@ ctx.setLineWidth(42); ctx.setLineCap(.round)
 for i in 0..<8 {
     let a = CGFloat(i) * .pi / 4
     ctx.move(to: CGPoint(x: c.x + cos(a)*215, y: c.y + sin(a)*215))
-    ctx.addLine(to: CGPoint(x: c.x + cos(a)*300, y: c.y + sin(a)*300))
+    let outer: CGFloat = i == 2 ? 320 : 300  // i == 2 是正上方，加長給箭頭
+    ctx.addLine(to: CGPoint(x: c.x + cos(a)*outer, y: c.y + sin(a)*outer))
 }
 ctx.strokePath()
 // 太陽本體
@@ -41,11 +42,10 @@ ctx.saveGState()
 ctx.addEllipse(in: CGRect(x: c.x-160, y: c.y-160, width: 320, height: 320)); ctx.clip()
 ctx.drawRadialGradient(sun, startCenter: CGPoint(x: c.x-40, y: c.y+40), startRadius: 0, endCenter: c, endRadius: 170, options: [.drawsAfterEndLocation])
 ctx.restoreGState()
-// 向上箭頭（增亮）
-ctx.setStrokeColor(NSColor(red: 0.85, green: 0.45, blue: 0.05, alpha: 1).cgColor)
-ctx.setLineWidth(34); ctx.setLineJoin(.round)
-ctx.move(to: CGPoint(x: c.x, y: c.y-85)); ctx.addLine(to: CGPoint(x: c.x, y: c.y+80))
-ctx.move(to: CGPoint(x: c.x-70, y: c.y+15)); ctx.addLine(to: CGPoint(x: c.x, y: c.y+85)); ctx.addLine(to: CGPoint(x: c.x+70, y: c.y+15))
+// 最上面那根光芒做成向上箭頭（增亮）
+ctx.setStrokeColor(NSColor(red: 1, green: 0.9, blue: 0.55, alpha: 1).cgColor)
+ctx.setLineWidth(42); ctx.setLineCap(.round); ctx.setLineJoin(.round)
+ctx.move(to: CGPoint(x: c.x - 62, y: c.y + 258)); ctx.addLine(to: CGPoint(x: c.x, y: c.y + 320)); ctx.addLine(to: CGPoint(x: c.x + 62, y: c.y + 258))
 ctx.strokePath()
 img.unlockFocus()
 let rep = NSBitmapImageRep(data: img.tiffRepresentation!)!
